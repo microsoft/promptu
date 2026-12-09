@@ -122,4 +122,44 @@ suite('CopilotExecutor Test Suite', () => {
             assert.ok(commands.includes(newChatCommand), `VS Code should provide '${newChatCommand}'`);
         });
     });
+
+    suite('Agents Window', () => {
+        const newAgentsSessionCommand = 'workbench.action.sessions.newChat';
+
+        let originalExecuteCommand: typeof vscode.commands.executeCommand;
+        let originalGetCommands: typeof vscode.commands.getCommands;
+        let executed: { command: string; args: unknown[] }[];
+
+        setup(() => {
+            originalExecuteCommand = vscode.commands.executeCommand;
+            originalGetCommands = vscode.commands.getCommands;
+            executed = [];
+            (vscode.commands as any).executeCommand = async (command: string, ...args: unknown[]) => {
+                executed.push({ command, args });
+                return undefined;
+            };
+        });
+
+        teardown(() => {
+            (vscode.commands as any).executeCommand = originalExecuteCommand;
+            (vscode.commands as any).getCommands = originalGetCommands;
+        });
+
+        test('should send the prompt to a new Agents window session', async () => {
+            (vscode.commands as any).getCommands = async () => [newAgentsSessionCommand, 'workbench.action.chat.open'];
+            await executor.executeCopilotChatCommand('/test-prompt input');
+            assert.deepStrictEqual(executed, [{ command: newAgentsSessionCommand, args: [{ prompt: '/test-prompt input' }] }]);
+        });
+
+        test('should detect the Agents window only when its new session command exists', async () => {
+            (vscode.commands as any).getCommands = async () => [newAgentsSessionCommand];
+            assert.strictEqual(await CopilotExecutor.isAgentsWindow(), true);
+            (vscode.commands as any).getCommands = async () => ['workbench.action.chat.newLocalChat'];
+            assert.strictEqual(await CopilotExecutor.isAgentsWindow(), false);
+        });
+
+        test('should not detect the Agents window in a regular window', async () => {
+            assert.strictEqual(await CopilotExecutor.isAgentsWindow(), false);
+        });
+    });
 });

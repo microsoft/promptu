@@ -212,7 +212,10 @@ async function executePromptLogic(
         }
 
         // Handle workspace selection if specified
-        if (workspace) {
+        // The Agents window cannot open workspace windows. Sessions choose their own folder, so run the prompt here.
+        if (workspace && await CopilotExecutor.isAgentsWindow()) {
+            outputChannel.appendLine('promptu: Ignoring workspace parameter in the Agents window');
+        } else if (workspace) {
             const workspaceConfig = parseWorkspaceParameter(workspace);
             if (workspaceConfig.type === 'select') {
                 const selectedWorkspacePath = await workspaceSelector.selectWorkspace(workspaceConfig);
