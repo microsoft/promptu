@@ -22,6 +22,17 @@ export class CopilotExecutor {
     private static readonly newLocalChatCommand = 'workbench.action.chat.newLocalChat';
     // Opens a new chat that keeps the current or remembered session target (for example Copilot or Cloud)
     private static readonly newChatCommand = 'workbench.action.chat.newChat';
+    // Opens a new session in the Agents window and sends the given prompt. Only registered in the Agents window.
+    private static readonly newAgentsSessionCommand = 'workbench.action.sessions.newChat';
+
+    /**
+     * Checks whether the extension is running in the VS Code Agents window
+     * @returns Promise that resolves to true when the Agents window new session command is available
+     */
+    public static async isAgentsWindow(): Promise<boolean> {
+        const commands = await vscode.commands.getCommands(true);
+        return commands.includes(CopilotExecutor.newAgentsSessionCommand);
+    }
 
     private chatCommand: string;
     private outputChannel: vscode.OutputChannel;
@@ -57,6 +68,13 @@ export class CopilotExecutor {
      * @throws {Error} When content sending fails
      */
     public async executeCopilotChatCommand(content: string): Promise<void> {
+        if (await CopilotExecutor.isAgentsWindow()) {
+            // The Agents window has no chat panel. Its new session command opens a session and sends the prompt.
+            await vscode.commands.executeCommand(CopilotExecutor.newAgentsSessionCommand, { prompt: content });
+            this.outputChannel.appendLine(`promptu: Content sent to a new Agents window session`);
+            return;
+        }
+
         // Try to open a new chat first, before attempting any commands
         await this.openNewChat();
 

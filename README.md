@@ -68,6 +68,10 @@ promptu runs each prompt in a new **Local** chat, even when Copilot Chat is set 
 
 To use the default session target of VS Code instead, set `promptu.forceLocalChat` to `false`.
 
+## Agents Window
+
+In the VS Code Agents window, promptu runs each prompt in a new session that uses the agent selected for the active session. The Agents window has no Local agent, so `promptu.forceLocalChat` does not apply there. Prompts from MCP servers are sent as plain text. Prompts from files are sent as `/name` commands, which the selected agent might not support.
+
 ## Authentication
 If prompt is publicly available, no auth needed.
 
